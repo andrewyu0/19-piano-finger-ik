@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Explore inverse and forward kinematics with a constrained three-joint finger and a draggable piano key target.">
+	<title>Piano finger IK · Kinematics Lab</title>
+	<link rel="icon" href="mark.svg">
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="app.js"></script>
+</head>
+<body>
+	<header>
+		<nav class="wrap" aria-label="Lab resources">
+			<div class="brand"><img src="mark.svg" width="36" height="36" alt="">Kinematics Lab</div>
+			<button class="plain" id="notesBtn" aria-haspopup="dialog">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>
+				Model notes
+			</button>
+			<span class="divider"></span>
+			<a href="https://github.com/andrewyu0/19-piano-finger-ik" aria-label="Source on GitHub" target="_blank" rel="noopener">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12 .9a11.3 11.3 0 0 0-3.57 22c.57.11.78-.24.78-.54v-2.12c-3.17.69-3.83-1.34-3.83-1.34-.52-1.32-1.26-1.67-1.26-1.67-1.03-.71.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.74 2.66 1.24 3.3.95.11-.74.4-1.24.72-1.52-2.52-.29-5.17-1.26-5.17-5.61 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.31 3.12 1.16a10.8 10.8 0 0 1 5.68 0c2.16-1.47 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.36-2.65 5.32-5.18 5.6.41.36.77 1.05.77 2.12v3.11c0 .31.21.66.78.54A11.3 11.3 0 0 0 12 .9Z"/></svg>
+				<span>Source</span>
+				<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+			</a>
+		</nav>
+	</header>
+	<main class="wrap">
+		<div class="intro">
+			<h1>Piano finger IK</h1>
+			<p>Drag the target along the key, then use <strong>Step</strong> for one iteration or <strong>Solve IK</strong> to run the solver.</p>
+			<button id="reset" class="outline">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 8.5 0 1 1 1.7 7M3.5 4v6h6"/></svg>
+				Reset
+			</button>
+		</div>
+		<noscript>Enable JavaScript to move the finger and run the solver.</noscript>
+		<div class="workspace">
+			<section class="panel figure" aria-label="Finger and piano key, side view">
+				<div class="stage">
+					<div class="legend">
+						<span><i class="tip-dot"></i>Fingertip</span>
+						<span><i class="target-dot"></i>Target</span>
+						<span><i class="error-line"></i>Error</span>
+					</div>
+					<button id="expand" class="plain" aria-label="Expand diagram" title="Expand diagram" aria-pressed="false">
+						<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+					</button>
+					<svg id="diagram" role="group" viewBox="0 0 800 460" xmlns="http://www.w3.org/2000/svg" aria-label="Planar joint chain above one piano key">
+						<defs>
+							<linearGradient id="ivory" x2="0" y2="1">
+								<stop stop-color="#fdfdfd"/><stop offset=".12" stop-color="#f9f9fb"/>
+								<stop offset=".9" stop-color="#e8e9ef"/><stop offset="1" stop-color="#d5d6de"/>
+							</linearGradient>
+							<linearGradient id="ebony" x2=".07" y2="1">
+								<stop stop-color="#686975"/><stop offset=".16" stop-color="#40414c"/>
+								<stop offset=".8" stop-color="#242530"/><stop offset="1" stop-color="#15151d"/>
+							</linearGradient>
+							<linearGradient id="handWash" x1=".4" y1="0" x2=".5" y2="1">
+								<stop stop-color="#ece8ff"/><stop offset=".58" stop-color="#e3ddff"/>
+								<stop offset="1" stop-color="#d0c6fc"/>
+							</linearGradient>
+							<pattern id="shade" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+								<path d="M0 0V6" stroke="#7e63dd" stroke-width="1.6" opacity=".28"/>
+							</pattern>
+							<clipPath id="skinClip"><path id="clipOutline"/></clipPath>
+						</defs>
+						<g id="keyboard" transform="translate(180,370)">
+							<path d="M-750 16H543V77Q543 82 538 82H-750Z" fill="#2c2d39" opacity=".09"/>
+							<path d="M-750 0H561Q568 0 568 7V63Q568 69 562 69H-750Z" fill="url(#ivory)" stroke="#aaaebc" stroke-width="1.5"/>
+							<path d="M-750 3H560Q565 3 565 8" stroke="white" stroke-width="4" fill="none"/>
+							<path d="M-750 64H561Q568 64 568 59" stroke="#c0c3ce" stroke-width="1.2" fill="none"/>
+							<path d="M-750 1H562" stroke="#77798b" stroke-width="2"/>
+							<path d="M-750 0V-52H-66Q-60-52-58-45L-49-4Q-48 0-53 0Z" fill="url(#ebony)" stroke="#1b1c27" stroke-width="2"/>
+							<path d="M-750-49H-68Q-63-49-62-44L-54-7" stroke="#999aa5" stroke-width="2" fill="none"/>
+							<path d="M-750-43H-72Q-69-43-68-40L-61-7" stroke="#21222e" stroke-width="1.5" fill="none"/>
+							<g id="scale"></g>
+						</g>
+						<g id="hand" aria-hidden="true"></g>
+						<path id="gap" stroke="#f16345" stroke-width="2.5" stroke-dasharray="6 6" fill="none"/>
+						<g id="skeleton" aria-hidden="true"></g>
+						<g id="tip" fill="#6242e8">
+							<circle r="17" opacity=".17"/><circle r="10" stroke="white" stroke-width="3.5"/>
+						</g>
+						<g id="rail">
+							<rect x="160" y="325" width="560" height="110" fill="transparent"/>
+							<g id="target" tabindex="0" role="slider" aria-label="Target position along the key in millimetres"
+								aria-valuemin="0" aria-valuemax="100" aria-valuenow="58" aria-orientation="horizontal">
+								<circle class="focus-ring" r="24" fill="none" stroke="#5341c4" stroke-width="2"/>
+								<circle r="20" fill="#ff6844" opacity=".16"/>
+								<circle r="12" fill="#fffcfa" stroke="#f4613b" stroke-width="3.5"/>
+								<circle r="5.5" fill="#f4613b"/>
+								<path d="M-24-5l-5 5 5 5M24-5l5 5-5 5" stroke="#ed5934" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+								<rect x="-33" y="-34" width="66" height="60" fill="transparent"/>
+							</g>
+						</g>
+						<circle id="contact" r="6" fill="#6242e8" stroke="white" stroke-width="2" pointer-events="none"/>
+					</svg>
+				</div>
+				<div class="positions">
+					<div>
+						<span>Fingertip position</span>
+						<output id="tipPosition" aria-live="off"></output>
+					</div>
+					<div>
+						<span>Target position</span>
+						<output id="targetPosition" aria-live="off"></output>
+					</div>
+				</div>
+			</section>
+			<section class="panel controls" aria-label="Lab controls">
+				<div class="solver">
+					<div class="row"><h2>IK solver</h2><span id="status" role="status"></span></div>
+					<div class="stats">
+						<div><span>Target error</span><output id="error" aria-live="off"></output></div>
+						<div><span>Iterations</span><output id="iterations" aria-live="off">0</output></div>
+					</div>
+					<div class="actions">
+						<button id="solve" class="primary">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.7a1 1 0 0 1 1.55-.85l12 7.3a1 1 0 0 1 0 1.7l-12 7.3A1 1 0 0 1 6 19.3Z" fill="currentColor"/></svg>
+							<span>Solve IK</span>
+						</button>
+						<button id="step" class="outline">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7ZM19 5v14"/></svg>
+							Step
+						</button>
+					</div>
+					<p id="progress" class="sr-only" role="status"></p>
+				</div>
+				<div class="joints">
+					<h2>Joint angles</h2>
+					<p>Move a slider to try forward kinematics.</p>
+					<div id="sliders"></div>
+				</div>
+			</section>
+		</div>
+		<div class="hint">
+			<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-3-3.5-3.5-3.5-8a6.5 6.5 0 0 1 13 0c0 4.5-3.5 5-3.5 8Zm1 4h4"/></svg>
+			<span>Try dragging the target to <strong>82 mm</strong> to see what happens just beyond the reach limit.</span>
+		</div>
+	</main>
+	<dialog id="notes" aria-labelledby="notesTitle">
+		<div class="row">
+			<h2 id="notesTitle">Model notes</h2>
+			<button class="plain" id="close" aria-label="Close model notes" autofocus>
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+			</button>
+		</div>
+		<h3>Forward kinematics</h3>
+		<p>The knuckle (MCP) sits 44 mm above zero on the ruler. The middle (PIP) and outer (DIP) joints bend relative to the preceding bone. Each positive angle turns clockwise. The three lengths stay fixed at 45, 28 and 20 mm. Positions are (x, y) in millimetres, right and up.</p>
+		<h3>Inverse kinematics</h3>
+		<p>Drag or tap the ruler to choose the fingertip goal. With the target focused, use the arrow keys for 0.1 mm, Shift plus an arrow for 1 mm, or Home and End for the extremes.</p>
+		<p>Step uses damped least squares to reduce the distance to the goal, then enforces the slider limits. Solve IK repeats the same step. The solver stops within 0.05 mm. A separate bisection solve provides a valid pose if progress stalls or the run reaches 48 steps.</p>
+		<h3>Reachability</h3>
+		<p>The fully extended finger spans 93 mm. At this height it can reach up to 81.93 mm along the key. The lab checks a legal pose for every reachable target. Beyond the limit it aims for the nearest point and still reports the distance to your original target.</p>
+		<h3>Scope</h3>
+		<p>This synthetic side view takes inspiration from a Yamaha piano key. It uses three ideal hinges in a plane. The skin is illustrative. There is no collision detection, tendon coupling, force, key travel, robot or hardware control. Manual poses can pass through the key.</p>
+	</dialog>
+</body>
+</html>

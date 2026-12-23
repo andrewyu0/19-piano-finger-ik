@@ -1,0 +1,6 @@
+{
+	"name": "19-piano-finger-ik",
+	"private": true,
+	"type": "module",
+	"scripts": { "test": "node --test" }
+}
